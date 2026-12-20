@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../AuthContext";
 import { api } from "../api";
 
@@ -13,10 +13,16 @@ function GithubMark() {
 export default function Login() {
   const { login, register } = useAuth();
   const [mode, setMode] = useState("login");
+  // until the server answers, assume the safer setting: a code is required
+  const [cfg, setCfg] = useState({ githubEnabled: true, inviteRequired: true });
   const [form, setForm] = useState({ name: "", email: "", password: "", inviteCode: "" });
   const [ghInvite, setGhInvite] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.githubConfig().then(setCfg).catch(() => {});
+  }, []);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const signup = mode === "register";
@@ -67,16 +73,23 @@ export default function Login() {
       <p className="lede">From a failing test to a reviewed pull request.</p>
 
       <div className="card">
-        <button type="button" className="gh-btn" onClick={github} disabled={busy}>
-          <GithubMark /> Continue with GitHub
-        </button>
-        <label>Invite code (first time only)</label>
-        <input value={ghInvite} onChange={(e) => setGhInvite(e.target.value)} autoComplete="off" />
-        <p className="muted small" style={{ marginTop: 8 }}>
-          You choose which repositories AutoFix can see on GitHub. No token to create or paste.
-        </p>
-
-        <div className="divider">or use email</div>
+        {cfg.githubEnabled && (
+          <>
+            <button type="button" className="gh-btn" onClick={github} disabled={busy}>
+              <GithubMark /> Continue with GitHub
+            </button>
+            {cfg.inviteRequired && (
+              <>
+                <label>Invite code (first time only)</label>
+                <input value={ghInvite} onChange={(e) => setGhInvite(e.target.value)} autoComplete="off" />
+              </>
+            )}
+            <p className="muted small" style={{ marginTop: 8 }}>
+              You choose which repositories AutoFix can see on GitHub. No token to create or paste.
+            </p>
+            <div className="divider">or use email</div>
+          </>
+        )}
 
         <form onSubmit={submit} noValidate>
           {signup && (

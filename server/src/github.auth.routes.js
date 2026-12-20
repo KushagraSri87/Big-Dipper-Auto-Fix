@@ -136,5 +136,12 @@ router.post("/callback", limiter, async (req, res) => {
     res.status(400).json({ error: "GitHub did not accept the sign-in. Please try again." });
   }
 });
+// what the login page needs to know before it draws the form
+router.get("/config", (req, res) => {
+  res.json({
+    githubEnabled: ghApp.isConfigured(),
+    inviteRequired: process.env.OPEN_SIGNUP !== "true",
+  });
+});
 
 module.exports = router;

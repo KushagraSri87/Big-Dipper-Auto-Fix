@@ -30,6 +30,7 @@ export const api = {
   login: (body) => request("/api/auth/login", { method: "POST", body: JSON.stringify(body) }),
   me: () => request("/api/auth/me"),
   githubStart: (body) => request("/api/auth/github/start", { method: "POST", body: JSON.stringify(body || {}) }),
+    githubConfig: () => request("/api/auth/github/config"),
   githubCallback: (code, state) =>
     request("/api/auth/github/callback", { method: "POST", body: JSON.stringify({ code, state }) }),
   benchmarks: () => request("/api/benchmarks"),
