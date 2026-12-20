@@ -9,7 +9,11 @@ const redirectUri = () => `${process.env.CLIENT_ORIGIN || "http://localhost:5173
 const installUrl = () => `https://github.com/apps/${slug()}/installations/new`;
 
 function authorizeUrl(state) {
-  const params = new URLSearchParams({ client_id: clientId(), redirect_uri: redirectUri(), state });
+  const params = new URLSearchParams({
+    client_id: clientId(),
+    redirect_uri: redirectUri(),
+    state,
+  });
   return `https://github.com/login/oauth/authorize?${params}`;
 }
 
@@ -18,28 +22,51 @@ function normalize(d) {
   return {
     accessToken: d.access_token,
     refreshToken: d.refresh_token || null,
-    accessExpiresAt: d.expires_in ? new Date(now + d.expires_in * 1000) : null,
-    refreshExpiresAt: d.refresh_token_expires_in ? new Date(now + d.refresh_token_expires_in * 1000) : null,
+    accessExpiresAt: d.expires_in
+      ? new Date(now + d.expires_in * 1000)
+      : null,
+    refreshExpiresAt: d.refresh_token_expires_in
+      ? new Date(now + d.refresh_token_expires_in * 1000)
+      : null,
   };
 }
 
 async function tokenRequest(params) {
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "big-dipper-autofix" },
-    body: JSON.stringify({ client_id: clientId(), client_secret: clientSecret(), ...params }),
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "User-Agent": "big-dipper-autofix",
+    },
+    body: JSON.stringify({
+      client_id: clientId(),
+      client_secret: clientSecret(),
+      ...params,
+    }),
   });
+
   const data = await res.json().catch(() => ({}));
+
   if (!res.ok || data.error || !data.access_token) {
-    const err = new Error(data.error_description || data.error || `GitHub error ${res.status}`);
-    err.fatal = Boolean(data.error); // GitHub itself said no (bad or expired code or refresh token)
+    const err = new Error(
+      data.error_description || data.error || `GitHub error ${res.status}`
+    );
+    err.fatal = Boolean(data.error);
     throw err;
   }
+
   return normalize(data);
 }
 
-const exchangeCode = (code) => tokenRequest({ code, redirect_uri: redirectUri() });
-const refresh = (refreshToken) => tokenRequest({ grant_type: "refresh_token", refresh_token: refreshToken });
+const exchangeCode = (code) =>
+  tokenRequest({ code, redirect_uri: redirectUri() });
+
+const refresh = (refreshToken) =>
+  tokenRequest({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
 
 async function ghGet(token, pathname) {
   const res = await fetch(`${API}${pathname}`, {
@@ -50,28 +77,42 @@ async function ghGet(token, pathname) {
       "User-Agent": "big-dipper-autofix",
     },
   });
+
   const data = await res.json().catch(() => ({}));
+
   if (!res.ok) {
     const err = new Error(
-      res.status === 401 ? "GitHub rejected your session. Reconnect GitHub in Settings." : `GitHub error ${res.status}`
+      res.status === 401
+        ? "GitHub rejected your session. Reconnect GitHub in Settings."
+        : `GitHub error ${res.status}`
     );
     err.status = res.status;
     throw err;
   }
+
   return data;
 }
 
 const getUser = (token) => ghGet(token, "/user");
 
-// Repositories that the user AND the app installation both cover. This is what the user picked on GitHub.
+// Repositories that the user AND the app installation both cover.
 async function listInstalledRepos(token) {
   const inst = await ghGet(token, "/user/installations?per_page=100");
   const out = new Map();
+
   for (const i of inst.installations || []) {
-    const r = await ghGet(token, `/user/installations/${i.id}/repositories?per_page=100`);
+    const r = await ghGet(
+      token,
+      `/user/installations/${i.id}/repositories?per_page=100`
+    );
+
     for (const repo of r.repositories || []) {
-      if (repo.archived || repo.disabled) continue;
+      // Exclude forked, archived and disabled repositories.
+      if (repo.fork || repo.archived || repo.disabled) continue;
+
+      // Exclude repositories without write access.
       if (repo.permissions && repo.permissions.push === false) continue;
+
       out.set(repo.full_name.toLowerCase(), {
         name: repo.full_name,
         defaultBranch: repo.default_branch,
@@ -79,13 +120,18 @@ async function listInstalledRepos(token) {
       });
     }
   }
+
   return [...out.values()];
 }
 
-// Best effort: take the authorization away on GitHub too
+// Best effort: take the authorization away on GitHub too.
 async function revokeGrant(token) {
   if (!token || !isConfigured()) return;
-  const basic = Buffer.from(`${clientId()}:${clientSecret()}`).toString("base64");
+
+  const basic = Buffer.from(
+    `${clientId()}:${clientSecret()}`
+  ).toString("base64");
+
   try {
     await fetch(`${API}/applications/${clientId()}/grant`, {
       method: "DELETE",
@@ -102,5 +148,12 @@ async function revokeGrant(token) {
 }
 
 module.exports = {
-  isConfigured, installUrl, authorizeUrl, exchangeCode, refresh, getUser, listInstalledRepos, revokeGrant,
+  isConfigured,
+  installUrl,
+  authorizeUrl,
+  exchangeCode,
+  refresh,
+  getUser,
+  listInstalledRepos,
+  revokeGrant,
 };
