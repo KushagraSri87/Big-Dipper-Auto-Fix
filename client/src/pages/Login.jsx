@@ -10,6 +10,12 @@ function GithubMark() {
   );
 }
 
+const STEPS = [
+  { n: "01", title: "Describe the problem", text: "Pick a repository and file, and say what is wrong in plain words." },
+  { n: "02", title: "The agent fixes it, in a sandbox", text: "Every patch is tested in an isolated container with no network, and retried when tests fail." },
+  { n: "03", title: "You review and approve", text: "Read the diff and the test results. Only then is a pull request opened. AutoFix never merges." },
+];
+
 export default function Login() {
   const { login, register } = useAuth();
   const [mode, setMode] = useState("login");
@@ -67,69 +73,101 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-wrap">
-      <div className="eyebrow blue">Big Dipper / AutoFix</div>
-      <h1>{signup ? "Create your account" : "Log in"}</h1>
-      <p className="lede">From a failing test to a reviewed pull request.</p>
+    <main className="login">
+      <section className="hero">
+        <div className="eyebrow blue">Big Dipper / AutoFix</div>
+        <h1 className="hero-title">From a failing test to a reviewed pull request.</h1>
+        <p className="hero-lede">
+          AutoFix reads your failing tests, proposes a fix, proves it in a sandbox, and waits for your approval.
+        </p>
 
-      <div className="card">
-        {cfg.githubEnabled && (
-          <>
-            <button type="button" className="gh-btn" onClick={github} disabled={busy}>
-              <GithubMark /> Continue with GitHub
-            </button>
-            {cfg.inviteRequired && (
+        <ol className="how">
+          {STEPS.map((s) => (
+            <li key={s.n}>
+              <span className="how-n mono">{s.n}</span>
+              <div>
+                <b>{s.title}</b>
+                <p>{s.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mini" aria-hidden="true">
+          <div className="mini-bar"><i /><i /><i /><span className="mono">Example run</span></div>
+          <div className="mini-body mono">
+            <div className="d">- return year % 4 === 0;</div>
+            <div className="a">+ return year % 4 === 0 &amp;&amp; (year % 100 !== 0 || year % 400 === 0);</div>
+            <div className="ok">✓ 4 / 4 tests passed · sandbox, no network</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="signin">
+        <h2 className="signin-title">{signup ? "Create your account" : "Welcome back"}</h2>
+        <p className="muted">{signup ? "Sign up to start fixing bugs." : "Log in to continue."}</p>
+
+        <div className="card">
+          {cfg.githubEnabled && (
+            <>
+              <button type="button" className="gh-btn" onClick={github} disabled={busy}>
+                <GithubMark /> Continue with GitHub
+              </button>
+              {cfg.inviteRequired && (
+                <>
+                  <label>Invite code (first time only)</label>
+                  <input value={ghInvite} onChange={(e) => setGhInvite(e.target.value)} autoComplete="off" />
+                </>
+              )}
+              <p className="muted small" style={{ marginTop: 8 }}>
+                You choose which repositories AutoFix can see on GitHub. No token to create or paste.
+              </p>
+              <div className="divider">or use email</div>
+            </>
+          )}
+
+          <form onSubmit={submit} noValidate>
+            {signup && (
               <>
-                <label>Invite code (first time only)</label>
-                <input value={ghInvite} onChange={(e) => setGhInvite(e.target.value)} autoComplete="off" />
+                <label>Name</label>
+                <input value={form.name} onChange={set("name")} autoComplete="name" />
               </>
             )}
-            <p className="muted small" style={{ marginTop: 8 }}>
-              You choose which repositories AutoFix can see on GitHub. No token to create or paste.
-            </p>
-            <div className="divider">or use email</div>
-          </>
-        )}
-
-        <form onSubmit={submit} noValidate>
-          {signup && (
-            <>
-              <label>Name</label>
-              <input value={form.name} onChange={set("name")} autoComplete="name" />
-            </>
-          )}
-          <label>Email</label>
-          <input type="email" value={form.email} onChange={set("email")} autoComplete="email" />
-          <label>Password</label>
-          <input
-            type="password"
-            value={form.password}
-            onChange={set("password")}
-            autoComplete={signup ? "new-password" : "current-password"}
-          />
-          {signup && (
-            <>
-              <label>Invite code</label>
-              <input value={form.inviteCode} onChange={set("inviteCode")} autoComplete="off" />
-            </>
-          )}
-          {error && <p className="error top">{error}</p>}
-          <button className="auth-btn" disabled={busy}>
-            {busy ? "Please wait..." : signup ? "Sign up" : "Log in"}
-          </button>
-
-          <p className="auth-switch">
-            {signup ? "Already have an account? " : "Don't have an account? "}
-            <button
-              type="button"
-              className="linkbtn"
-              onClick={() => { setMode(signup ? "login" : "register"); setError(""); }}
-            >
-              {signup ? "Log in" : "Sign up"}
+            <label>Email</label>
+            <input type="email" value={form.email} onChange={set("email")} autoComplete="email" />
+            <label>Password</label>
+            <input
+              type="password"
+              value={form.password}
+              onChange={set("password")}
+              autoComplete={signup ? "new-password" : "current-password"}
+            />
+            {signup && (
+              <>
+                <label>Invite code</label>
+                <input value={form.inviteCode} onChange={set("inviteCode")} autoComplete="off" />
+              </>
+            )}
+            {error && <p className="error top">{error}</p>}
+            <button className="auth-btn" disabled={busy}>
+              {busy ? "Please wait..." : signup ? "Sign up" : "Log in"}
             </button>
-          </p>
-        </form>
-      </div>
-    </div>
+
+            <p className="auth-switch">
+              {signup ? "Already have an account? " : "Don't have an account? "}
+              <button
+                type="button"
+                className="linkbtn"
+                onClick={() => { setMode(signup ? "login" : "register"); setError(""); }}
+              >
+                {signup ? "Log in" : "Sign up"}
+              </button>
+            </p>
+          </form>
+        </div>
+
+        <p className="muted small fine">Your code runs in an isolated container. Nothing is merged without your approval.</p>
+      </section>
+    </main>
   );
 }
