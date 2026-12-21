@@ -23,19 +23,20 @@ Big Dipper AutoFix is an automated code-fixing platform designed to simplify the
 ## Screenshots
 
 ### 1. Login Page
-![Login Page](screenshots/login.png)
+![Login Page](docs/screenshots/login.png)
 
 ### 2. Task Dashboard
-![Task Dashboard](screenshots/tasks.png)
+![Task Dashboard](docs/screenshots/tasks.png)
 
 ### 3. Task Details Page
-![Task Details](screenshots/task-detail.png)
+![Task Details](docs/screenshots/task-detail.png)
 
 ### 4. Code Diff View
-![Code Diff](screenshots/code-diff.png)
+![Code Diff](docs/screenshots/code-diff.png)
 
 ### 5. GitHub Pull Request
-![GitHub Pull Request](screenshots/github-pr.png)
+![GitHub Pull Request](docs/screenshots/github-pr.png)
+
 ## 🧩 Language Support
 
 | Language | Support |
