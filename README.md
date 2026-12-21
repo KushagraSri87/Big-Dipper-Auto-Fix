@@ -165,16 +165,6 @@ node server/src/benchmark.js
 - Only the first 100 installations and 100 repositories per installation are listed.
 - The benchmark is small and the bugs are simple (see Evaluation).
 
-## 🚀 Future Improvements
-
-- Install dependencies in a controlled step before the offline test run.
-- Multi-file fixes and a planning step that shows a JSON plan before any edit.
-- More languages and test frameworks (Python with pytest first).
-- Stronger sandbox hardening: process limits, non-root user, dropped capabilities.
-- A cancel button for running tasks, and deleting task history.
-- GitHub check runs on the pull request, and a `.autofix.yml` repository config.
-- A hosted deployment on a server that can run Docker.
-
 ## 📌 Project Status
 
 The core workflow is implemented and working end to end: GitHub sign-in, repository selection, sandboxed testing, bounded retries, review, request-changes, and real pull requests. The project is now in the polishing and documentation stage.
