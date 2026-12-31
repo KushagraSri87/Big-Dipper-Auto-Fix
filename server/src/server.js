@@ -21,6 +21,8 @@ const Connection = require("./connection.model");
 const MAX_ROUNDS = 3; // the first run plus up to two rounds of reviewer feedback
 const MAX_RUNNING = 2; // running tasks per user
 const DAILY_LIMIT = 30; // tasks per user per day
+const GLOBAL_DAILY_LIMIT = Number(process.env.GLOBAL_DAILY_LIMIT) || 100; // tasks per day, all users together
+const GLOBAL_MAX_RUNNING = Number(process.env.GLOBAL_MAX_RUNNING) || 5; // running tasks, all users together
 const RUNNING_STATES = ["queued", "retrieving", "testing", "editing", "fixing"];
 
 const app = express();
@@ -69,6 +71,18 @@ app.post("/api/tasks", async (req, res) => {
   });
   if (today >= DAILY_LIMIT) {
     return res.status(429).json({ error: "Daily task limit reached. Try again tomorrow." });
+  }
+
+  // limits for the whole app, so the free sandbox credit and the model quota cannot be used up
+  const runningAll = await Task.countDocuments({ state: { $in: RUNNING_STATES } });
+  if (runningAll >= GLOBAL_MAX_RUNNING) {
+    return res.status(503).json({ error: "AutoFix is busy right now. Please try again in a minute." });
+  }
+  const todayAll = await Task.countDocuments({
+    createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+  });
+  if (todayAll >= GLOBAL_DAILY_LIMIT) {
+    return res.status(503).json({ error: "AutoFix has reached its daily limit for all users. Please try again tomorrow." });
   }
 
   let demoPath = null;
