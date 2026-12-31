@@ -7,9 +7,18 @@ const { redact, findSecrets } = require("./redact");
 
 const MAX_ATTEMPTS = 3;
 const MAX_FILE_CHARS = 100000;
-const DOCKER_DOWN = "Docker is not running. Start Docker Desktop and try again.";
+const DOCKER_DOWN =
+  "The test sandbox is unavailable. Check that Docker is running (local mode) or your Daytona settings (cloud mode).";
 const JS_FILE = /\.(c|m)?js$/i;
 const MISSING_PACKAGE = /Cannot find module '([^'./][^']*)'/;
+
+// The sandbox could not run at all: show the real reason, not only the generic message
+function sandboxDownError(result) {
+  const driver = process.env.SANDBOX_DRIVER || "docker";
+  const reason = result.output ? String(result.output).slice(0, 400) : "no details were returned";
+  console.error(`Sandbox unavailable (driver: ${driver}): ${reason}`);
+  return new Error(`${DOCKER_DOWN} [driver: ${driver}] ${reason}`);
+}
 
 // Copy the repo to a temp folder so the original is never touched
 function copyRepo(src) {
@@ -100,9 +109,10 @@ async function fixInWorkspace({ workDir, bugDescription, filePaths, feedback, on
   // fail early if a selected file is missing or points outside the workspace
   filePaths.forEach((p) => safePath(workDir, p));
 
+  console.log(`Sandbox driver: ${process.env.SANDBOX_DRIVER || "docker"}`);
   onState("testing", feedback ? "checking the current proposal" : "baseline run before any change");
   let result = await runTests(workDir);
-  if (result.dockerDown) throw new Error(DOCKER_DOWN);
+  if (result.dockerDown) throw sandboxDownError(result);
 
   // if the tests cannot run at all, do not ask the model to guess
   const missing = MISSING_PACKAGE.exec(result.output);
@@ -158,7 +168,7 @@ async function fixInWorkspace({ workDir, bugDescription, filePaths, feedback, on
 
     onState("testing", `attempt ${i} of ${MAX_ATTEMPTS}`);
     result = await runTests(workDir);
-    if (result.dockerDown) throw new Error(DOCKER_DOWN);
+    if (result.dockerDown) throw sandboxDownError(result);
 
     attempts.push({
       attempt: i,
