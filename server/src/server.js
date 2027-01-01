@@ -26,8 +26,14 @@ const GLOBAL_MAX_RUNNING = Number(process.env.GLOBAL_MAX_RUNNING) || 5; // runni
 const RUNNING_STATES = ["queued", "retrieving", "testing", "editing", "fixing"];
 
 const app = express();
+// behind Render (and Vercel in front of it) the real visitor address arrives in a header.
+// Set TRUST_PROXY_HOPS=2 on Render; leave it unset on your own computer.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS) || 0);
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
 app.use(express.json({ limit: "100kb" }));
+
+// lets the host check that the server is alive (no login needed, reveals nothing)
+app.get("/healthz", (req, res) => res.json({ ok: true }));
 
 // public: sign in with GitHub, register and log in
 app.use("/api/auth/github", require("./github.auth.routes"));
